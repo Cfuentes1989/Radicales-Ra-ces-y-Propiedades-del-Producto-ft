@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:wght@400;700&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #1a1510;
+    color: #c8b88a;
+    font-family: 'Courier Prime', monospace;
+    min-height: 100vh;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  .noise-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0; opacity: 0.4;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 3rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid #4a3f2a;
+    padding-bottom: 1.5rem;
+  }
+
+  .game-title {
+    font-family: 'Special Elite', cursive;
+    font-size: 11px;
+    letter-spacing: 6px;
+    color: #6b5c3a;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .quiz-title {
+    font-family: 'Special Elite', cursive;
+    font-size: 28px;
+    color: #d4a853;
+    text-shadow: 0 0 20px rgba(212, 168, 83, 0.3);
+    margin-bottom: 0.25rem;
+  }
+
+  .subtitle {
+    font-size: 11px;
+    color: #6b5c3a;
+    letter-spacing: 3px;
+  }
+
+  .hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid #3a3020;
+    background: rgba(20,16,10,0.6);
+  }
+
+  .lives-section { display: flex; align-items: center; gap: 10px; }
+  .lives-label { font-size: 11px; color: #6b5c3a; letter-spacing: 2px; text-transform: uppercase; }
+
+  .hearts { display: flex; gap: 6px; }
+
+  .heart {
+    width: 22px; height: 22px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    filter: drop-shadow(0 0 4px rgba(180,60,40,0.6));
+    transition: all 0.3s;
+  }
+  .heart.lost { filter: none; opacity: 0.2; }
+
+  .progress-section { text-align: right; }
+  .progress-label { font-size: 10px; color: #6b5c3a; letter-spacing: 2px; }
+  .progress-num { font-size: 20px; color: #d4a853; font-weight: 700; }
+
+  .score-section { text-align: center; }
+  .score-label { font-size: 10px; color: #6b5c3a; letter-spacing: 2px; }
+  .score-num { font-size: 20px; color: #8fba5a; font-weight: 700; }
+
+  .warning-banner {
+    display: none;
+    text-align: center;
+    padding: 0.5rem;
+    margin-bottom: 1rem;
+    border: 1px solid #8b3a2a;
+    background: rgba(139,58,42,0.15);
+    font-size: 12px;
+    color: #cc6644;
+    letter-spacing: 2px;
+    animation: pulse-warn 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse-warn {
+    0%,100% { opacity: 1; } 50% { opacity: 0.5; }
+  }
+
+  .question-card {
+    border: 1px solid #4a3f2a;
+    background: rgba(15,12,8,0.8);
+    padding: 1.75rem;
+    margin-bottom: 1.25rem;
+    position: relative;
+  }
+
+  .question-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, #d4a853, transparent);
+    opacity: 0.5;
+  }
+
+  .question-meta {
+    font-size: 10px;
+    color: #6b5c3a;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+
+  .question-text {
+    font-family: 'Special Elite', cursive;
+    font-size: 20px;
+    color: #e8d5a3;
+    line-height: 1.4;
+    margin-bottom: 1.5rem;
+  }
+
+  .math-expr {
+    font-size: 24px;
+    color: #d4a853;
+    display: inline;
+  }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+
+  .option-btn {
+    background: rgba(20,16,10,0.9);
+    border: 1px solid #3a3020;
+    color: #c8b88a;
+    font-family: 'Courier Prime', monospace;
+    font-size: 15px;
+    padding: 0.85rem 1rem;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .option-btn::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: #4a3f2a;
+    transition: background 0.2s;
+  }
+
+  .option-btn:hover:not(:disabled) {
+    border-color: #d4a853;
+    background: rgba(212,168,83,0.08);
+    color: #e8d5a3;
+  }
+  .option-btn:hover:not(:disabled)::before { background: #d4a853; }
+
+  .option-btn.correct {
+    border-color: #5a8a2a;
+    background: rgba(90,138,42,0.15);
+    color: #8fba5a;
+  }
+  .option-btn.correct::before { background: #8fba5a; }
+
+  .option-btn.wrong {
+    border-color: #8b3a2a;
+    background: rgba(139,58,42,0.15);
+    color: #cc6644;
+  }
+  .option-btn.wrong::before { background: #cc6644; }
+
+  .option-btn:disabled { cursor: not-allowed; }
+
+  .option-letter {
+    color: #6b5c3a;
+    margin-right: 10px;
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
+
+  .feedback-box {
+    margin-top: 1rem;
+    padding: 0.85rem 1rem;
+    border-left: 3px solid transparent;
+    font-size: 13px;
+    line-height: 1.5;
+    display: none;
+  }
+  .feedback-box.show { display: block; }
+  .feedback-box.correct-fb { border-color: #8fba5a; background: rgba(90,138,42,0.1); color: #8fba5a; }
+  .feedback-box.wrong-fb { border-color: #cc6644; background: rgba(139,58,42,0.1); color: #cc6644; }
+
+  .next-btn {
+    width: 100%;
+    margin-top: 1rem;
+    padding: 0.85rem;
+    background: #2a220e;
+    border: 1px solid #d4a853;
+    color: #d4a853;
+    font-family: 'Special Elite', cursive;
+    font-size: 15px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: none;
+    text-transform: uppercase;
+  }
+  .next-btn:hover { background: rgba(212,168,83,0.15); }
+  .next-btn.show { display: block; }
+
+  .screen {
+    display: none;
+    text-align: center;
+    padding: 3rem 2rem;
+    border: 1px solid #4a3f2a;
+    background: rgba(15,12,8,0.8);
+    position: relative;
+  }
+  .screen.active { display: block; }
+  .screen::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, #d4a853, transparent);
+    opacity: 0.5;
+  }
+
+  .screen-icon { font-size: 48px; margin-bottom: 1rem; }
+  .screen-title { font-family: 'Special Elite', cursive; font-size: 26px; color: #d4a853; margin-bottom: 0.75rem; }
+  .screen-msg { font-size: 14px; color: #8a7a5a; line-height: 1.6; margin-bottom: 1.5rem; }
+  .screen-score { font-size: 32px; color: #8fba5a; font-family: 'Special Elite', cursive; margin: 1rem 0; }
+  .screen-score-label { font-size: 11px; color: #6b5c3a; letter-spacing: 3px; }
+
+  .restart-btn {
+    padding: 0.75rem 2rem;
+    background: transparent;
+    border: 1px solid #d4a853;
+    color: #d4a853;
+    font-family: 'Special Elite', cursive;
+    font-size: 14px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    margin-top: 0.5rem;
+  }
+  .restart-btn:hover { background: rgba(212,168,83,0.15); }
+
+  .scratch-marks {
+    font-size: 22px;
+    color: #3a3020;
+    margin: 1rem 0;
+    letter-spacing: 4px;
+  }
+
+  .second-chance-label {
+    font-size: 10px;
+    color: #cc6644;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    text-align: center;
+    padding: 0.35rem;
+    border: 1px solid #4a2a1a;
+    background: rgba(139,58,42,0.1);
+    margin-bottom: 1rem;
+    display: none;
+    animation: pulse-warn 2s ease-in-out infinite;
+  }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+  .shake { animation: shake 0.4s ease; }
+</style>
+</head>
+<body>
+<div class="noise-overlay"></div>
+<div class="container">
+
+  <div class="header">
+    <div class="game-title">Zona de Cuarentena — Matemáticas</div>
+    <div class="quiz-title">RADICALES</div>
+    <div class="subtitle">Raíces &amp; Propiedades del Producto</div>
+  </div>
+
+  <div id="quiz-area">
+    <div class="hud">
+      <div class="lives-section">
+        <span class="lives-label">Vidas</span>
+        <div class="hearts" id="hearts"></div>
+      </div>
+      <div class="score-section">
+        <div class="score-label">Puntos</div>
+        <div class="score-num" id="score-display">0</div>
+      </div>
+      <div class="progress-section">
+        <div class="progress-label">Pregunta</div>
+        <div class="progress-num" id="q-progress">1/10</div>
+      </div>
+    </div>
+
+    <div class="warning-banner" id="warning-banner">⚠ ÚLTIMA OPORTUNIDAD — SOLO UNA VIDA RESTANTE ⚠</div>
+    <div class="second-chance-label" id="sc-label">SEGUNDA OPORTUNIDAD ACTIVADA</div>
+
+    <div class="question-card" id="question-card">
+      <div class="question-meta" id="q-meta">Categoría · Nivel Intermedio</div>
+      <div class="question-text" id="q-text">Cargando pregunta...</div>
+      <div class="options-grid" id="options-grid"></div>
+      <div class="feedback-box" id="feedback-box"></div>
+      <button class="next-btn" id="next-btn">Continuar →</button>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-gameover">
+    <div class="screen-icon">💀</div>
+    <div class="screen-title">No Sobreviviste</div>
+    <div class="scratch-marks">/// /// ///</div>
+    <div class="screen-msg">Las raíces te vencieron esta vez.<br>En este mundo, los errores tienen consecuencias.</div>
+    <div class="screen-score-label">Puntuación Final</div>
+    <div class="screen-score" id="go-score">0</div>
+    <button class="restart-btn" onclick="initGame()">↺ Intentar de nuevo</button>
+  </div>
+
+  <div class="screen" id="screen-win">
+    <div class="screen-icon">🌿</div>
+    <div class="screen-title">Sobreviviste</div>
+    <div class="scratch-marks">— — —</div>
+    <div class="screen-msg">Demostraste que los radicales no son un obstáculo.<br>Hay esperanza para este mundo.</div>
+    <div class="screen-score-label">Puntuación Final</div>
+    <div class="screen-score" id="win-score">0</div>
+    <button class="restart-btn" onclick="initGame()">↺ Jugar de nuevo</button>
+  </div>
+
+</div>
+
+<script>
+const ALL_QUESTIONS = [
+  {
+    cat: "Raíz Cuadrada",
+    text: "¿Cuánto es √144 ?",
+    opts: ["10", "12", "14", "11"],
+    ans: 1,
+    fb_right: "Correcto. 12² = 144, por eso √144 = 12.",
+    fb_wrong: "No. Recuerda: buscamos el número que elevado al cuadrado da 144. Es 12."
+  },
+  {
+    cat: "Raíz Cuadrada",
+    text: "Simplifica: √(49x²) donde x ≥ 0",
+    opts: ["7x²", "7x", "49x", "√7 · x"],
+    ans: 1,
+    fb_right: "Correcto. √(49x²) = √49 · √(x²) = 7x.",
+    fb_wrong: "Incorrecto. Usa la propiedad: √(ab) = √a · √b. Entonces √49 · √(x²) = 7x."
+  },
+  {
+    cat: "Regla del Producto",
+    text: "¿Cuál es el resultado de √3 · √12 ?",
+    opts: ["√36 = 6", "√15", "3√4", "√3"],
+    ans: 0,
+    fb_right: "¡Exacto! √3 · √12 = √(3·12) = √36 = 6.",
+    fb_wrong: "No. Por la regla del producto: √a · √b = √(ab). Así: √3 · √12 = √36 = 6."
+  },
+  {
+    cat: "Raíz Cúbica",
+    text: "¿Cuánto es ∛27 ?",
+    opts: ["9", "3", "4.5", "6"],
+    ans: 1,
+    fb_right: "Correcto. 3³ = 27, entonces ∛27 = 3.",
+    fb_wrong: "No. La raíz cúbica pregunta: ¿qué número elevado a la 3ª potencia da 27? Ese número es 3."
+  },
+  {
+    cat: "Regla del Producto",
+    text: "Simplifica: √5 · √20",
+    opts: ["√25 = 5", "10", "√100 = 10", "2√5"],
+    ans: 2,
+    fb_right: "Perfecto. √5 · √20 = √100 = 10.",
+    fb_wrong: "Recuerda: √5 · √20 = √(5×20) = √100 = 10."
+  },
+  {
+    cat: "Raíz de Orden Superior",
+    text: "¿Cuál es el valor de ⁴√81 ?",
+    opts: ["3", "9", "4", "2"],
+    ans: 0,
+    fb_right: "Correcto. 3⁴ = 81, por lo tanto ⁴√81 = 3.",
+    fb_wrong: "Incorrecto. Necesitamos un número que elevado a la 4ª potencia dé 81. 3⁴ = 81, entonces la respuesta es 3."
+  },
+  {
+    cat: "Regla del Producto",
+    text: "Expande usando la regla del producto: √(4 · 25)",
+    opts: ["√4 + √25 = 7", "√4 · √25 = 10", "4 · 25 = 100", "√29"],
+    ans: 1,
+    fb_right: "Exacto. √(4·25) = √4 · √25 = 2 · 5 = 10.",
+    fb_wrong: "La regla del producto dice: √(a·b) = √a · √b. Entonces √4 · √25 = 2 · 5 = 10."
+  },
+  {
+    cat: "Raíz Cuadrada",
+    text: "¿Cuál de estas expresiones es equivalente a √50 ?",
+    opts: ["5√2", "25√2", "10√5", "5√10"],
+    ans: 0,
+    fb_right: "Correcto. √50 = √(25·2) = √25 · √2 = 5√2.",
+    fb_wrong: "No. Descompón: 50 = 25 · 2. Luego √50 = √25 · √2 = 5√2."
+  },
+  {
+    cat: "Regla del Producto",
+    text: "Simplifica: ∛2 · ∛4",
+    opts: ["∛6", "∛8 = 2", "2∛2", "4"],
+    ans: 1,
+    fb_right: "¡Bien! ∛2 · ∛4 = ∛(2·4) = ∛8 = 2.",
+    fb_wrong: "La regla del producto aplica también en raíces cúbicas: ∛a · ∛b = ∛(ab). Entonces ∛8 = 2."
+  },
+  {
+    cat: "Raíz Cúbica",
+    text: "¿Cuánto es ∛(−64) ?",
+    opts: ["No existe", "8", "−4", "4"],
+    ans: 2,
+    fb_right: "Correcto. (−4)³ = −64, así que ∛(−64) = −4. Las raíces cúbicas de negativos sí existen.",
+    fb_wrong: "No. A diferencia de las raíces cuadradas, las raíces cúbicas de negativos existen. (−4)³ = −64, entonces la respuesta es −4."
+  }
+];
+
+let lives, score, qIndex, secondChance, questions, answered;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function initGame() {
+  lives = 3;
+  score = 0;
+  qIndex = 0;
+  secondChance = false;
+  questions = shuffle(ALL_QUESTIONS);
+  answered = false;
+
+  document.getElementById('screen-gameover').classList.remove('active');
+  document.getElementById('screen-win').classList.remove('active');
+  document.getElementById('quiz-area').style.display = '';
+  document.getElementById('warning-banner').style.display = 'none';
+  document.getElementById('sc-label').style.display = 'none';
+
+  updateHUD();
+  loadQuestion();
+}
+
+function updateHUD() {
+  document.getElementById('score-display').textContent = score;
+  document.getElementById('q-progress').textContent = (qIndex + 1) + '/' + questions.length;
+
+  const heartsEl = document.getElementById('hearts');
+  heartsEl.innerHTML = '';
+  const maxLives = secondChance ? 1 : 3;
+  for (let i = 0; i < maxLives; i++) {
+    const h = document.createElement('span');
+    h.className = 'heart' + (i >= lives ? ' lost' : '');
+    h.textContent = '♥';
+    heartsEl.appendChild(h);
+  }
+
+  const wb = document.getElementById('warning-banner');
+  if (!secondChance && lives === 1) {
+    wb.style.display = 'block';
+  } else {
+    wb.style.display = 'none';
+  }
+}
+
+function loadQuestion() {
+  answered = false;
+  const q = questions[qIndex];
+
+  document.getElementById('q-meta').textContent = q.cat + ' · Nivel Intermedio';
+  document.getElementById('q-text').innerHTML = q.text;
+
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+
+  const optOrder = shuffle([0,1,2,3]);
+  q._shuffled = optOrder;
+
+  optOrder.forEach((origIdx, dispIdx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = '<span class="option-letter">' + letters[dispIdx] + '.</span>' + q.opts[origIdx];
+    btn.onclick = () => checkAnswer(origIdx, btn, q);
+    grid.appendChild(btn);
+  });
+
+  const fb = document.getElementById('feedback-box');
+  fb.className = 'feedback-box';
+  fb.textContent = '';
+
+  document.getElementById('next-btn').className = 'next-btn';
+}
+
+function checkAnswer(selectedOrig, btn, q) {
+  if (answered) return;
+  answered = true;
+
+  const grid = document.getElementById('options-grid');
+  const btns = grid.querySelectorAll('.option-btn');
+  btns.forEach(b => b.disabled = true);
+
+  const fb = document.getElementById('feedback-box');
+
+  if (selectedOrig === q.ans) {
+    btn.classList.add('correct');
+    fb.className = 'feedback-box show correct-fb';
+    fb.textContent = '✓ ' + q.fb_right;
+    score += secondChance ? 5 : 10;
+    document.getElementById('score-display').textContent = score;
+
+    btns.forEach((b, di) => {
+      if (q._shuffled[di] === q.ans) b.classList.add('correct');
+    });
+  } else {
+    btn.classList.add('wrong');
+    fb.className = 'feedback-box show wrong-fb';
+    fb.textContent = '✗ ' + q.fb_wrong;
+    lives--;
+
+    btns.forEach((b, di) => {
+      if (q._shuffled[di] === q.ans) b.classList.add('correct');
+    });
+
+    const card = document.getElementById('question-card');
+    card.classList.add('shake');
+    setTimeout(() => card.classList.remove('shake'), 400);
+
+    if (lives <= 0) {
+      if (!secondChance) {
+        setTimeout(() => activateSecondChance(), 1200);
+        return;
+      } else {
+        setTimeout(() => showGameOver(), 1200);
+        return;
+      }
+    }
+    updateHUD();
+  }
+
+  document.getElementById('next-btn').className = 'next-btn show';
+  updateHUD();
+}
+
+function activateSecondChance() {
+  secondChance = true;
+  lives = 1;
+  document.getElementById('sc-label').style.display = 'block';
+  updateHUD();
+
+  const fb = document.getElementById('feedback-box');
+  fb.className = 'feedback-box show wrong-fb';
+  fb.textContent = '⚠ Perdiste todas tus vidas. SEGUNDA OPORTUNIDAD: una sola vida para terminar el quiz.';
+  document.getElementById('next-btn').className = 'next-btn show';
+}
+
+function showGameOver() {
+  document.getElementById('quiz-area').style.display = 'none';
+  document.getElementById('go-score').textContent = score;
+  document.getElementById('screen-gameover').classList.add('active');
+}
+
+function showWin() {
+  document.getElementById('quiz-area').style.display = 'none';
+  document.getElementById('win-score').textContent = score;
+  document.getElementById('screen-win').classList.add('active');
+}
+
+document.getElementById('next-btn').onclick = function() {
+  qIndex++;
+  if (qIndex >= questions.length) {
+    showWin();
+  } else {
+    updateHUD();
+    loadQuestion();
+  }
+};
+
+initGame();
+</script>
+</body>
+</html>
